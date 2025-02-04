@@ -6,7 +6,7 @@
 # This is a custom class that can be called using:
 # .error for prompts displaying critical faults,
 # .warning for prompts displaying warnings,
-# .info for infomational prompts,
+# .info for informational prompts,
 # .success for prompts displaying expected behaviour. 
 class logger():
     
