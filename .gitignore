@@ -178,3 +178,7 @@ original_data/Emotional/go_emotions.parquet
 original_data/Emotional/Emotions_Data_part_1.parquet
 original_data/Sentiment/Amazon_Reviews_for_Sentiment_Analysis_fine_grained_5_classes_part_2.csv
 original_data/Sentiment/Amazon_Reviews_for_Sentiment_Analysis_fine_grained_5_classes_part_1.csv
+original_data/Emotional/google_emotions_part_2.parquet
+original_data/Emotional/google_emotions_part_1.parquet
+original_data/Emotional/google_emotions_part_3.parquet
+data/emotion.csv

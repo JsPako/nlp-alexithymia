@@ -5,14 +5,46 @@
 # Required imports
 import random
 import dataset
+import seaborn as sns
+import matplotlib.pyplot as plt
 from logs import Logger
 
 random.seed(22544938)
+sns.set_style('white')
+sns.set_context("notebook", font_scale=1.35)
+sns.set_palette('Spectral')
 
 if __name__ == "__main__":
-    log = Logger("Testing")
+    log = Logger("production")
     dataset.sentiment(log)
     dataset.emotion(log)
+
+    sentiment, emotion = dataset.load()
+    
+    plt.figure(figsize=(8, 8))
+    sns.histplot(data=sentiment, x='y')
+    plt.xlabel("Labels")
+    plt.ylabel("Frequency")
+    plt.title("Distribution of sentiment dataset.")
+    plt.tight_layout()
+    plt.show()
+
+    plt.figure(figsize=(8, 8))
+    sns.histplot(data=emotion, x='y')
+    plt.xlabel("Labels")
+    plt.xticks(rotation=90)
+    plt.ylabel("Frequency")
+    plt.yscale("log")
+    plt.title("Distribution of emotion dataset.")
+    plt.tight_layout()
+    plt.show()
+
+    log.info("Starting with splitting the datasets in preparation for model training")
+
+    
+    
+
+
 
     
 

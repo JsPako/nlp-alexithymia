@@ -49,5 +49,5 @@ class Logger():
             print(f"\033[94m{message}.\033[0m")
 
     def success(self, message):
-        if self.DEBUG_LEVEL >= 1:
+        if self.DEBUG_LEVEL >= 0:
             print(f"\033[92m{message}.\033[0m")
