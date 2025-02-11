@@ -8,6 +8,7 @@ import dataset
 import seaborn as sns
 import matplotlib.pyplot as plt
 from logs import Logger
+import sentiment_model
 
 random.seed(22544938)
 sns.set_style('white')
@@ -39,14 +40,5 @@ if __name__ == "__main__":
     plt.tight_layout()
     plt.show()
 
-    log.info("Starting with splitting the datasets in preparation for model training")
-
-    
-    
-
-
-
-    
-
-
-    
+    log.info("Starting the Roberta model training with sentiment analysis dataset")
+    sentiment_model.start(sentiment, log)
