@@ -28,6 +28,7 @@ if __name__ == "__main__":
     plt.ylabel("Frequency")
     plt.title("Distribution of sentiment dataset.")
     plt.tight_layout()
+    plt.savefig("plots/sentiment.png")
     plt.show()
 
     plt.figure(figsize=(8, 8))
@@ -38,6 +39,7 @@ if __name__ == "__main__":
     plt.yscale("log")
     plt.title("Distribution of emotion dataset.")
     plt.tight_layout()
+    plt.savefig("plots/emotion.png")
     plt.show()
 
     log.info("Starting the Roberta model training with sentiment analysis dataset")
