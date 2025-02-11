@@ -9,6 +9,7 @@ from torch import cuda
 from tqdm import tqdm
 from torch.utils.data import Dataset, DataLoader
 from transformers import RobertaModel, RobertaTokenizer
+from torch.amp import autocast, GradScaler
 
 class SentimentData(Dataset):
     map = {'negative': 0, 'neutral': 1, 'positive': 2}
@@ -70,7 +71,7 @@ class RobertaClass(torch.nn.Module):
         return output
     
 # Defining the training function on the 80% of the dataset for tuning the distilbert model
-def train(model, training_loader, epoch, loss_function, optimizer, device, log):
+def train(model, training_loader, epoch, scaler, loss_function, optimizer, device, log):
     tr_loss = 0
     n_correct = 0
     nb_tr_steps = 0
@@ -82,8 +83,15 @@ def train(model, training_loader, epoch, loss_function, optimizer, device, log):
         mask = data['mask'].to(device, dtype = torch.long)
         token_type_ids = data['token_type_ids'].to(device, dtype = torch.long)
         targets = data['targets'].to(device, dtype = torch.long)
-        outputs = model(ids, mask, token_type_ids)
-        loss = loss_function(outputs, targets)
+
+        optimizer.zero_grad()
+        with autocast(device_type=device):
+            outputs = model(ids, mask, token_type_ids)
+            loss = loss_function(outputs, targets)
+        
+        scaler.scale(loss).backward()
+        scaler.step(optimizer)
+        scaler.update()
 
         tr_loss += loss.item()
         big_idx = torch.max(outputs.data, dim=1)[1]
@@ -97,11 +105,6 @@ def train(model, training_loader, epoch, loss_function, optimizer, device, log):
             accu_step = (n_correct*100)/nb_tr_examples 
             log.success(f"\nTraining Loss per 5000 steps: {loss_step}")
             log.success(f"Training Accuracy per 5000 steps: {accu_step}")
-
-        optimizer.zero_grad()
-        loss.backward()
-        # # When using GPU
-        optimizer.step()
 
     log.success(f'The Total Accuracy for Epoch {epoch}: {(n_correct*100)/nb_tr_examples}')
     epoch_loss = tr_loss/nb_tr_steps
@@ -196,8 +199,10 @@ def start(dataset, log, EPOCH = 1):
     loss_function = torch.nn.CrossEntropyLoss()
     optimizer = torch.optim.Adam(params =  model.parameters(), lr=LEARNING_RATE)
 
+    scaler = GradScaler(device=device)
+
     for epoch in range(EPOCHS):
-        train(model, training_loader, epoch, loss_function, optimizer, device, log)
+        train(model, training_loader, epoch, scaler, loss_function, optimizer, device, log)
 
     acc = valid(model, testing_loader, loss_function, device, log)
     log.success("Accuracy on test data = %0.2f%%" % acc)  
