@@ -76,16 +76,17 @@ def train(model, training_loader, epoch, loss_function, optimizer, device, log):
     nb_tr_steps = 0
     nb_tr_examples = 0
     model.train()
+
     for _,data in tqdm(enumerate(training_loader, 0)):
         ids = data['ids'].to(device, dtype = torch.long)
         mask = data['mask'].to(device, dtype = torch.long)
         token_type_ids = data['token_type_ids'].to(device, dtype = torch.long)
         targets = data['targets'].to(device, dtype = torch.long)
-
         outputs = model(ids, mask, token_type_ids)
         loss = loss_function(outputs, targets)
+
         tr_loss += loss.item()
-        big_val, big_idx = torch.max(outputs.data, dim=1)
+        big_idx = torch.max(outputs.data, dim=1)[1]
         n_correct += calculate_accuracy(big_idx, targets)
 
         nb_tr_steps += 1
@@ -94,7 +95,7 @@ def train(model, training_loader, epoch, loss_function, optimizer, device, log):
         if _%5000==0:
             loss_step = tr_loss/nb_tr_steps
             accu_step = (n_correct*100)/nb_tr_examples 
-            log.success(f"Training Loss per 5000 steps: {loss_step}")
+            log.success(f"\nTraining Loss per 5000 steps: {loss_step}")
             log.success(f"Training Accuracy per 5000 steps: {accu_step}")
 
         optimizer.zero_grad()
@@ -112,7 +113,7 @@ def train(model, training_loader, epoch, loss_function, optimizer, device, log):
 
 def valid(model, testing_loader, loss_function, device, log):
     model.eval()
-    n_correct = 0; n_wrong = 0; total = 0; tr_loss=0; nb_tr_steps=0; nb_tr_examples=0
+    n_correct = 0; tr_loss=0; nb_tr_steps=0; nb_tr_examples=0
     with torch.no_grad():
         for _, data in tqdm(enumerate(testing_loader, 0)):
             ids = data['ids'].to(device, dtype = torch.long)
@@ -122,7 +123,7 @@ def valid(model, testing_loader, loss_function, device, log):
             outputs = model(ids, mask, token_type_ids).squeeze()
             loss = loss_function(outputs, targets)
             tr_loss += loss.item()
-            big_val, big_idx = torch.max(outputs.data, dim=1)
+            big_idx = torch.max(outputs.data, dim=1)[1]
             n_correct += calculate_accuracy(big_idx, targets)
 
             nb_tr_steps += 1
@@ -140,18 +141,22 @@ def valid(model, testing_loader, loss_function, device, log):
     
     return epoch_accuracy
 
-
 def calculate_accuracy(predictions, targets):
     n_correct = (predictions==targets).sum().item()
     return n_correct
 
 def start(dataset, log, EPOCH = 1):
+    torch.manual_seed(22544938)
+    torch.cuda.manual_seed_all(22544938)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
+
     device = 'cuda' if cuda.is_available() else 'cpu'
 
     # Defining some key variables that will be used later on in the training
     MAX_LEN = 256
-    TRAIN_BATCH_SIZE = 8
-    VALID_BATCH_SIZE = 4
+    TRAIN_BATCH_SIZE = 64
+    VALID_BATCH_SIZE = 16
     EPOCHS = EPOCH
     LEARNING_RATE = 1e-05
     
@@ -173,12 +178,12 @@ def start(dataset, log, EPOCH = 1):
 
     train_params = {'batch_size': TRAIN_BATCH_SIZE,
                     'shuffle': True,
-                    'num_workers': 0
+                    'num_workers': 4
                     }
 
     test_params = {'batch_size': VALID_BATCH_SIZE,
                     'shuffle': True,
-                    'num_workers': 0
+                    'num_workers': 4
                     }
 
     training_loader = DataLoader(training_set, **train_params)
