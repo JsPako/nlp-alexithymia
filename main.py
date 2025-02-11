@@ -16,7 +16,7 @@ sns.set_context("notebook", font_scale=1.35)
 sns.set_palette('Spectral')
 
 if __name__ == "__main__":
-    log = Logger("production")
+    log = Logger("testing")
     dataset.sentiment(log)
     dataset.emotion(log)
 
