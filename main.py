@@ -49,7 +49,7 @@ if __name__ == "__main__":
     plt.show()
 
     log.info("Starting the Roberta model training with sentiment dataset")
-    sentiment_model.start(sentiment, log, EPOCH = 1)
+    sentiment_model.start(sentiment, log, EPOCH = 4)
 
     log.info("Starting the Roberta model training with emotion dataset")
-    emotion_model.start(emotion, log, EPOCH = 1)
+    emotion_model.start(emotion, log, EPOCH = 4)

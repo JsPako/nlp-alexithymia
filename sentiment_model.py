@@ -135,11 +135,11 @@ def valid(model, testing_loader, loss_function, device, log):
             if _%100==0:
                 loss_step = tr_loss/nb_tr_steps
                 accu_step = (n_correct*100)/nb_tr_examples
-                log.success(f"Validation Loss per 100 steps: {loss_step}")
+                log.success(f"\nValidation Loss per 100 steps: {loss_step}")
                 log.success(f"Validation Accuracy per 100 steps: {accu_step}")
     epoch_loss = tr_loss/nb_tr_steps
     epoch_accuracy = (n_correct*100)/nb_tr_examples
-    log.success(f"Validation Loss Epoch: {epoch_loss}")
+    log.success(f"\nValidation Loss Epoch: {epoch_loss}")
     log.success(f"Validation Accuracy Epoch: {epoch_accuracy}")
     
     return epoch_accuracy
@@ -158,8 +158,8 @@ def start(dataset, log, EPOCH = 1):
 
     # Defining some key variables that will be used later on in the training
     MAX_LEN = 256
-    TRAIN_BATCH_SIZE = 64
-    VALID_BATCH_SIZE = 16
+    TRAIN_BATCH_SIZE = 128
+    VALID_BATCH_SIZE = 64
     EPOCHS = EPOCH
     LEARNING_RATE = 1e-05
     
@@ -181,12 +181,12 @@ def start(dataset, log, EPOCH = 1):
 
     train_params = {'batch_size': TRAIN_BATCH_SIZE,
                     'shuffle': True,
-                    'num_workers': 8
+                    'num_workers': 12
                     }
 
     test_params = {'batch_size': VALID_BATCH_SIZE,
                     'shuffle': True,
-                    'num_workers': 8
+                    'num_workers': 12
                     }
 
     training_loader = DataLoader(training_set, **train_params)
@@ -204,9 +204,6 @@ def start(dataset, log, EPOCH = 1):
     for epoch in range(EPOCHS):
         train(model, training_loader, epoch, scaler, loss_function, optimizer, device, log)
 
-    acc = valid(model, testing_loader, loss_function, device, log)
-    log.success("Accuracy on test data = %0.2f%%" % acc)  
-
     if not os.path.exists("models/"):
         log.warning("Models directory does not exist, creating directory")
         os.makedirs("models/")
@@ -222,3 +219,9 @@ def start(dataset, log, EPOCH = 1):
     tokenizer.save_vocabulary(output_vocab_file)
 
     log.success('Sentiment model saved')
+
+    acc = valid(model, testing_loader, loss_function, device, log)
+    log.success("Accuracy on test data = %0.2f%%" % acc)  
+
+    log.info("Clearing GPU VRAM after model is saved.")
+    torch.cuda.empty_cache()
