@@ -3,8 +3,8 @@
 # ID: 22544938
 # Original : https://colab.research.google.com/github/DhavalTaunk08/NLP_scripts/blob/master/sentiment_analysis_using_roberta.ipynb#scrollTo=XYZ7YuJ5InOS
 
+import os
 import torch
-import pandas as pd
 from torch import cuda
 from tqdm import tqdm
 from torch.utils.data import Dataset, DataLoader
@@ -100,11 +100,11 @@ def train(model, training_loader, epoch, scaler, loss_function, optimizer, devic
         nb_tr_steps += 1
         nb_tr_examples+=targets.size(0)
         
-        if _%5000==0:
+        if _%1000==0:
             loss_step = tr_loss/nb_tr_steps
             accu_step = (n_correct*100)/nb_tr_examples 
-            log.success(f"\nTraining Loss per 5000 steps: {loss_step}")
-            log.success(f"Training Accuracy per 5000 steps: {accu_step}")
+            log.success(f"\nTraining Loss per 1000 steps: {loss_step}")
+            log.success(f"Training Accuracy per 1000 steps: {accu_step}")
 
     log.success(f'The Total Accuracy for Epoch {epoch}: {(n_correct*100)/nb_tr_examples}')
     epoch_loss = tr_loss/nb_tr_steps
@@ -132,7 +132,7 @@ def valid(model, testing_loader, loss_function, device, log):
             nb_tr_steps += 1
             nb_tr_examples+=targets.size(0)
             
-            if _%5000==0:
+            if _%100==0:
                 loss_step = tr_loss/nb_tr_steps
                 accu_step = (n_correct*100)/nb_tr_examples
                 log.success(f"Validation Loss per 100 steps: {loss_step}")
@@ -181,12 +181,12 @@ def start(dataset, log, EPOCH = 1):
 
     train_params = {'batch_size': TRAIN_BATCH_SIZE,
                     'shuffle': True,
-                    'num_workers': 4
+                    'num_workers': 8
                     }
 
     test_params = {'batch_size': VALID_BATCH_SIZE,
                     'shuffle': True,
-                    'num_workers': 4
+                    'num_workers': 8
                     }
 
     training_loader = DataLoader(training_set, **train_params)
@@ -207,8 +207,15 @@ def start(dataset, log, EPOCH = 1):
     acc = valid(model, testing_loader, loss_function, device, log)
     log.success("Accuracy on test data = %0.2f%%" % acc)  
 
+    if not os.path.exists("models/"):
+        log.warning("Models directory does not exist, creating directory")
+        os.makedirs("models/")
     output_model_file = 'models/sentiment.bin'
-    output_vocab_file = 'vocab/'
+
+    if not os.path.exists("vocab/sentiment/"):
+        log.warning("Vocab directory does not exist, creating directory")
+        os.makedirs("vocab/sentiment/")
+    output_vocab_file = 'vocab/sentiment/'
 
     model_to_save = model
     torch.save(model_to_save, output_model_file)

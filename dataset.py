@@ -111,6 +111,10 @@ def emotion(log, force_generate=False):
     log.success("Displaying the distribution of each class, which is not equal unlike the sentiment dataset")
     log.success(emotion["y"].value_counts())
 
+    if not os.path.exists("data/"):
+        log.warning("Data directory does not exist, creating directory")
+        os.makedirs("data/")
+
     if os.path.isfile("data/emotion.csv"):
         log.warning("Overwriting existing emotion dataframe file")
         emotion.to_csv("data/emotion.csv", index=False, header=True)

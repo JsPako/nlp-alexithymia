@@ -3,12 +3,14 @@
 # ID: 22544938
 
 # Required imports
+import os
 import random
 import dataset
+import sentiment_model
+import emotion_model
 import seaborn as sns
 import matplotlib.pyplot as plt
 from logs import Logger
-import sentiment_model
 
 random.seed(22544938)
 sns.set_style('white')
@@ -22,6 +24,10 @@ if __name__ == "__main__":
 
     sentiment, emotion = dataset.load()
     
+    if not os.path.exists("plots/"):
+        log.warning("Plots directory does not exist, creating directory")
+        os.makedirs("plots/")
+
     plt.figure(figsize=(8, 8))
     sns.histplot(data=sentiment, x='y')
     plt.xlabel("Labels")
@@ -42,5 +48,8 @@ if __name__ == "__main__":
     plt.savefig("plots/emotion.png")
     plt.show()
 
-    log.info("Starting the Roberta model training with sentiment analysis dataset")
-    sentiment_model.start(sentiment, log)
+    log.info("Starting the Roberta model training with sentiment dataset")
+    sentiment_model.start(sentiment, log, EPOCH = 1)
+
+    log.info("Starting the Roberta model training with emotion dataset")
+    emotion_model.start(emotion, log, EPOCH = 1)
