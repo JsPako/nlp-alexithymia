@@ -204,21 +204,21 @@ def start(dataset, log, EPOCH = 1):
     for epoch in range(EPOCHS):
         train(model, training_loader, epoch, scaler, loss_function, optimizer, device, log)
 
-    if not os.path.exists("models/"):
-        log.warning("Models directory does not exist, creating directory")
-        os.makedirs("models/")
-    output_model_file = 'models/sentiment.bin'
+        if not os.path.exists("models/"):
+            log.warning("Models directory does not exist, creating directory")
+            os.makedirs("models/")
+        output_model_file = f'models/sentiment_epoch{epoch}.bin'
 
-    if not os.path.exists("vocab/sentiment/"):
-        log.warning("Vocab directory does not exist, creating directory")
-        os.makedirs("vocab/sentiment/")
-    output_vocab_file = 'vocab/sentiment/'
+        if not os.path.exists("vocab/sentiment/"):
+            log.warning("Vocab directory does not exist, creating directory")
+            os.makedirs("vocab/sentiment/")
+        output_vocab_file = 'vocab/sentiment/'
 
-    model_to_save = model
-    torch.save(model_to_save, output_model_file)
-    tokenizer.save_vocabulary(output_vocab_file)
+        model_to_save = model
+        torch.save(model_to_save, output_model_file)
+        tokenizer.save_vocabulary(output_vocab_file)
 
-    log.success('Sentiment model saved')
+        log.success(f'Sentiment model for epoch {epoch} saved')
 
     acc = valid(model, testing_loader, loss_function, device, log)
     log.success("Accuracy on test data = %0.2f%%" % acc)  
