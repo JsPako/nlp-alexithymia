@@ -1,3 +1,6 @@
 # Synoptic
 
-pip3 install pandas transformers tqdm matplotlib seaborn torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu126
+apt-get update && \
+apt-get upgrade -y && \
+apt-get install -y unzip nano && \
+pip install pandas seaborn transformers
