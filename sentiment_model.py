@@ -8,6 +8,7 @@ import torch
 from torch import cuda
 from tqdm import tqdm
 from torch.utils.data import Dataset, DataLoader
+from torch.optim.lr_scheduler import ReduceLROnPlateau
 from transformers import RobertaModel, RobertaTokenizer
 from torch.amp import autocast, GradScaler
 
@@ -108,7 +109,7 @@ def train(model, training_loader, epoch, scaler, loss_function, optimizer, devic
             log.success(f"\nTraining Loss per 1000 steps: {loss_step}")
             log.success(f"Training Accuracy per 1000 steps: {accu_step}")
 
-    log.success(f'The Total Accuracy for Epoch {epoch}: {(n_correct*100)/nb_tr_examples}')
+    log.success(f'The Total Accuracy for Epoch {epoch+1}: {(n_correct*100)/nb_tr_examples}')
     epoch_loss = tr_loss/nb_tr_steps
     epoch_accu = (n_correct*100)/nb_tr_examples
     history["train_loss"].append(epoch_loss)
@@ -118,7 +119,7 @@ def train(model, training_loader, epoch, scaler, loss_function, optimizer, devic
 
     return 
 
-def valid(model, testing_loader, loss_function, device, log, history):
+def valid(model, testing_loader, loss_function, device, log):
     model.eval()
     n_correct = 0; tr_loss=0; nb_tr_steps=0; nb_tr_examples=0
     with torch.no_grad():
@@ -139,18 +140,14 @@ def valid(model, testing_loader, loss_function, device, log, history):
             if _%100==0:
                 loss_step = tr_loss/nb_tr_steps
                 accu_step = (n_correct*100)/nb_tr_examples
-                history["validation_loss_steps"].append(loss_step)
-                history["validation_accu_steps"].append(accu_step)
                 log.success(f"\nValidation Loss per 100 steps: {loss_step}")
                 log.success(f"Validation Accuracy per 100 steps: {accu_step}")
     epoch_loss = tr_loss/nb_tr_steps
     epoch_accuracy = (n_correct*100)/nb_tr_examples
-    history["validation_loss"].append(epoch_loss)
-    history["validation_accu"].append(epoch_accuracy)
     log.success(f"\nValidation Loss Epoch: {epoch_loss}")
     log.success(f"Validation Accuracy Epoch: {epoch_accuracy}")
     
-    return epoch_accuracy
+    return epoch_loss, epoch_accuracy
 
 def calculate_accuracy(predictions, targets):
     n_correct = (predictions==targets).sum().item()
@@ -170,6 +167,7 @@ def start(dataset, log, EPOCH = 1):
     VALID_BATCH_SIZE = 64
     EPOCHS = EPOCH
     LEARNING_RATE = 1e-05
+    WEIGHT_DECAY = 0.01
     
     log.info("Initialising the Roberta Tokenizer from roberta-base")
     tokenizer = RobertaTokenizer.from_pretrained('roberta-base', truncation=True, do_lower_case=True)
@@ -205,14 +203,13 @@ def start(dataset, log, EPOCH = 1):
 
     # Creating the loss function and optimizer
     loss_function = torch.nn.CrossEntropyLoss()
-    optimizer = torch.optim.Adam(params =  model.parameters(), lr=LEARNING_RATE)
+    optimizer = torch.optim.AdamW(params =  model.parameters(), lr=LEARNING_RATE, weight_decay=WEIGHT_DECAY)
+    scheduler = ReduceLROnPlateau(optimizer, mode='min', patience=2, factor=0.5)
 
     scaler = GradScaler(device=device)
 
     history = {"train_loss": [], "train_accu": [], 
-            "train_loss_steps": [], "train_accu_steps": [], 
-            "validation_loss": [], "validation_accu": [],
-            "validation_loss_steps": [], "validation_accu_steps": []}
+            "train_loss_steps": [], "train_accu_steps": []}
 
     for epoch in range(EPOCHS):
         train(model, training_loader, epoch, scaler, loss_function, optimizer, device, log, history)
@@ -233,10 +230,13 @@ def start(dataset, log, EPOCH = 1):
 
         log.success(f'Sentiment model for epoch {epoch+1} saved')
 
-    acc = valid(model, testing_loader, loss_function, device, log, history)
-    log.success("Accuracy on test data = %0.2f%%" % acc)  
+        epoch_loss, acc = valid(model, testing_loader, loss_function, device, log)
+        log.success("Accuracy on test data = %0.2f%%" % acc)
 
-    log.info("Clearing GPU VRAM after model is saved.")
+        scheduler.step(epoch_loss)
+        log.info(f"Learning rate is set to {scheduler.get_last_lr()}")
+
+    log.info("Clearing GPU VRAM after final model is saved.")
     torch.cuda.empty_cache()
 
     log.success("Sentiment model training is complete")
