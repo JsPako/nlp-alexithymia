@@ -77,7 +77,7 @@ class RobertaClass(torch.nn.Module):
         return output
     
 # Defining the training function on the 80% of the dataset for tuning the distilbert model
-def train(model, training_loader, epoch, scaler, loss_function, optimizer, device, log):
+def train(model, training_loader, epoch, scaler, loss_function, optimizer, device, log, history):
     tr_loss = 0
     n_correct = 0
     nb_tr_steps = 0
@@ -108,19 +108,23 @@ def train(model, training_loader, epoch, scaler, loss_function, optimizer, devic
         
         if _%1000==0:
             loss_step = tr_loss/nb_tr_steps
-            accu_step = (n_correct*100)/nb_tr_examples 
+            accu_step = (n_correct*100)/nb_tr_examples
+            history["train_loss_steps"].append(loss_step)
+            history["train_accu_steps"].append(accu_step)
             log.success(f"\nTraining Loss per 1000 steps: {loss_step}")
             log.success(f"Training Accuracy per 1000 steps: {accu_step}")
 
     log.success(f'The Total Accuracy for Epoch {epoch}: {(n_correct*100)/nb_tr_examples}')
     epoch_loss = tr_loss/nb_tr_steps
     epoch_accu = (n_correct*100)/nb_tr_examples
+    history["train_loss"].append(epoch_loss)
+    history["train_accu"].append(epoch_accu)
     log.success(f"Training Loss Epoch: {epoch_loss}")
     log.success(f"Training Accuracy Epoch: {epoch_accu}")
 
     return 
 
-def valid(model, testing_loader, loss_function, device, log):
+def valid(model, testing_loader, loss_function, device, log, history):
     model.eval()
     n_correct = 0; tr_loss=0; nb_tr_steps=0; nb_tr_examples=0
     with torch.no_grad():
@@ -141,10 +145,14 @@ def valid(model, testing_loader, loss_function, device, log):
             if _%1000==0:
                 loss_step = tr_loss/nb_tr_steps
                 accu_step = (n_correct*100)/nb_tr_examples
+                history["validation_loss_steps"].append(loss_step)
+                history["validation_accu_steps"].append(accu_step)
                 log.success(f"\nValidation Loss per 1000 steps: {loss_step}")
                 log.success(f"Validation Accuracy per 1000 steps: {accu_step}")
     epoch_loss = tr_loss/nb_tr_steps
     epoch_accuracy = (n_correct*100)/nb_tr_examples
+    history["validation_loss"].append(epoch_loss)
+    history["validation_accu"].append(epoch_accuracy)
     log.success(f"\nValidation Loss Epoch: {epoch_loss}")
     log.success(f"Validation Accuracy Epoch: {epoch_accuracy}")
     
@@ -207,13 +215,18 @@ def start(dataset, log, EPOCH = 1):
 
     scaler = GradScaler(device=device)
 
+    history = {"train_loss": [], "train_accu": [], 
+            "train_loss_steps": [], "train_accu_steps": [], 
+            "validation_loss": [], "validation_accu": [],
+            "validation_loss_steps": [], "validation_accu_steps": []}
+
     for epoch in range(EPOCHS):
-        train(model, training_loader, epoch, scaler, loss_function, optimizer, device, log)
+        train(model, training_loader, epoch, scaler, loss_function, optimizer, device, log, history)
 
         if not os.path.exists("models/"):
             log.warning("Models directory does not exist, creating directory")
             os.makedirs("models/")
-        output_model_file = f'models/emotion_epoch{epoch}.bin'
+        output_model_file = f'models/emotion_epoch{epoch+1}.bin'
 
         if not os.path.exists("vocab/emotion/"):
             log.warning("Vocab directory does not exist, creating directory")
@@ -224,11 +237,13 @@ def start(dataset, log, EPOCH = 1):
         torch.save(model_to_save, output_model_file)
         tokenizer.save_vocabulary(output_vocab_file)
 
-        log.success(f'Emotion model for epoch {epoch} saved')
+        log.success(f'Emotion model for epoch {epoch+1} saved')
 
-    acc = valid(model, testing_loader, loss_function, device, log)
+    acc = valid(model, testing_loader, loss_function, device, log, history)
     log.success("Accuracy on test data = %0.2f%%" % acc)  
-
 
     log.info("Clearing GPU VRAM after model is saved.")
     torch.cuda.empty_cache()
+
+    log.success("Emotion model training is complete")
+    return history

@@ -183,3 +183,4 @@ original_data/Emotional/google_emotions_part_1.parquet
 original_data/Emotional/google_emotions_part_3.parquet
 data/emotion.csv
 models/sentiment.bin
+models/emotion_epoch.bin
