@@ -62,7 +62,7 @@ class EmotionData(Dataset):
 class RobertaClass(torch.nn.Module):
     def __init__(self):
         super(RobertaClass, self).__init__()
-        self.l1 = RobertaModel.from_pretrained("roberta-base")
+        self.l1 = RobertaModel.from_pretrained("roberta-large")
         self.pre_classifier = torch.nn.Linear(768, 768)
         self.dropout = torch.nn.Dropout(0.3)
         self.classifier = torch.nn.Linear(768, 29)
@@ -175,8 +175,8 @@ def start(dataset, log, EPOCH = 1):
     LEARNING_RATE = 1e-05
     WEIGHT_DECAY = 0.01
     
-    log.info("Initialising the Roberta Tokenizer from roberta-base")
-    tokenizer = RobertaTokenizer.from_pretrained('roberta-base', truncation=True, do_lower_case=True)
+    log.info("Initialising the Roberta Tokenizer from roberta-large")
+    tokenizer = RobertaTokenizer.from_pretrained('roberta-large', truncation=True, do_lower_case=True)
 
     log.info("Splitting the dataset into training, testing splits at 80% / 20%")
     train_size = 0.8

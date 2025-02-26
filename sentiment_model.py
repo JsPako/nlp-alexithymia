@@ -56,7 +56,7 @@ class SentimentData(Dataset):
 class RobertaClass(torch.nn.Module):
     def __init__(self):
         super(RobertaClass, self).__init__()
-        self.l1 = RobertaModel.from_pretrained("roberta-base")
+        self.l1 = RobertaModel.from_pretrained("roberta-large")
         self.pre_classifier = torch.nn.Linear(768, 768)
         self.dropout = torch.nn.Dropout(0.3)
         self.classifier = torch.nn.Linear(768, 3)
@@ -105,7 +105,7 @@ def train(model, training_loader, epoch, scaler, loss_function, optimizer, devic
             loss_step = tr_loss/nb_tr_steps
             accu_step = (n_correct*100)/nb_tr_examples
             history["train_loss_steps"].append(loss_step)
-            history["train_accu_steps"].append(accu_step)
+            history["train_accu_steps"].append(accu_step / 100)
             log.success(f"\nTraining Loss per 1000 steps: {loss_step}")
             log.success(f"Training Accuracy per 1000 steps: {accu_step}")
 
@@ -113,7 +113,7 @@ def train(model, training_loader, epoch, scaler, loss_function, optimizer, devic
     epoch_loss = tr_loss/nb_tr_steps
     epoch_accu = (n_correct*100)/nb_tr_examples
     history["train_loss"].append(epoch_loss)
-    history["train_accu"].append(epoch_accu)
+    history["train_accu"].append(epoch_accu / 100)
     log.success(f"Training Loss Epoch: {epoch_loss}")
     log.success(f"Training Accuracy Epoch: {epoch_accu}")
 
@@ -137,11 +137,11 @@ def valid(model, testing_loader, loss_function, device, log):
             nb_tr_steps += 1
             nb_tr_examples+=targets.size(0)
             
-            if _%100==0:
+            if _%1000==0:
                 loss_step = tr_loss/nb_tr_steps
                 accu_step = (n_correct*100)/nb_tr_examples
-                log.success(f"\nValidation Loss per 100 steps: {loss_step}")
-                log.success(f"Validation Accuracy per 100 steps: {accu_step}")
+                log.success(f"\nValidation Loss per 1000 steps: {loss_step}")
+                log.success(f"Validation Accuracy per 1000 steps: {accu_step}")
     epoch_loss = tr_loss/nb_tr_steps
     epoch_accuracy = (n_correct*100)/nb_tr_examples
     log.success(f"\nValidation Loss Epoch: {epoch_loss}")
@@ -169,8 +169,8 @@ def start(dataset, log, EPOCH = 1):
     LEARNING_RATE = 1e-05
     WEIGHT_DECAY = 0.01
     
-    log.info("Initialising the Roberta Tokenizer from roberta-base")
-    tokenizer = RobertaTokenizer.from_pretrained('roberta-base', truncation=True, do_lower_case=True)
+    log.info("Initialising the Roberta Tokenizer from roberta-large")
+    tokenizer = RobertaTokenizer.from_pretrained('roberta-large', truncation=True, do_lower_case=True)
 
     log.info("Splitting the dataset into training, testing splits at 80% / 20%")
     train_size = 0.8
@@ -204,7 +204,7 @@ def start(dataset, log, EPOCH = 1):
     # Creating the loss function and optimizer
     loss_function = torch.nn.CrossEntropyLoss()
     optimizer = torch.optim.AdamW(params =  model.parameters(), lr=LEARNING_RATE, weight_decay=WEIGHT_DECAY)
-    scheduler = ReduceLROnPlateau(optimizer, mode='min', patience=2, factor=0.5)
+    scheduler = ReduceLROnPlateau(optimizer, mode='min', patience=1, factor=0.5)
 
     scaler = GradScaler(device=device)
 
