@@ -119,7 +119,7 @@ def train(model, training_loader, epoch, scaler, loss_function, optimizer, devic
 
     return 
 
-def valid(model, testing_loader, loss_function, device, log):
+def valid(model, testing_loader, loss_function, device, log, history):
     model.eval()
     n_correct = 0; tr_loss=0; nb_tr_steps=0; nb_tr_examples=0
     with torch.no_grad():
@@ -144,6 +144,8 @@ def valid(model, testing_loader, loss_function, device, log):
                 log.success(f"Validation Accuracy per 1000 steps: {accu_step}")
     epoch_loss = tr_loss/nb_tr_steps
     epoch_accuracy = (n_correct*100)/nb_tr_examples
+    history["valid_loss"].append(epoch_loss)
+    history["valid_accu"].append(epoch_accuracy / 100)
     log.success(f"\nValidation Loss Epoch: {epoch_loss}")
     log.success(f"Validation Accuracy Epoch: {epoch_accuracy}")
     
@@ -166,7 +168,7 @@ def start(dataset, log, EPOCH = 1):
     TRAIN_BATCH_SIZE = 192
     VALID_BATCH_SIZE = 384
     EPOCHS = EPOCH
-    LEARNING_RATE = 1e-05
+    LEARNING_RATE = 2e-05
     WEIGHT_DECAY = 0.01
     
     log.info("Initialising the Roberta Tokenizer from roberta-base")
@@ -209,7 +211,8 @@ def start(dataset, log, EPOCH = 1):
     scaler = GradScaler(device=device)
 
     history = {"train_loss": [], "train_accu": [], 
-            "train_loss_steps": [], "train_accu_steps": []}
+            "train_loss_steps": [], "train_accu_steps": [],
+            "valid_loss": [], "valid_accu": []}
 
     for epoch in range(EPOCHS):
         train(model, training_loader, epoch, scaler, loss_function, optimizer, device, log, history)
@@ -230,7 +233,7 @@ def start(dataset, log, EPOCH = 1):
 
         log.success(f'Sentiment model for epoch {epoch+1} saved')
 
-        epoch_loss, acc = valid(model, testing_loader, loss_function, device, log)
+        epoch_loss, acc = valid(model, testing_loader, loss_function, device, log, history)
         log.success("Accuracy on test data = %0.2f%%" % acc)
 
         scheduler.step(epoch_loss)
