@@ -143,11 +143,11 @@ def valid(model, testing_loader, loss_function, device, log, history):
             nb_tr_steps += 1
             nb_tr_examples+=targets.size(0)
             
-            if _%250==0:
+            if _%500==0:
                 loss_step = tr_loss/nb_tr_steps
                 accu_step = (n_correct*100)/nb_tr_examples
-                log.success(f"\nValidation Loss per 250 steps: {loss_step}")
-                log.success(f"Validation Accuracy per 250 steps: {accu_step}")
+                log.success(f"\nValidation Loss per 500 steps: {loss_step}")
+                log.success(f"Validation Accuracy per 500 steps: {accu_step}")
     epoch_loss = tr_loss/nb_tr_steps
     epoch_accuracy = (n_correct*100)/nb_tr_examples
     history["valid_loss"].append(epoch_loss)
@@ -171,8 +171,8 @@ def start(dataset, log, EPOCH = 1):
 
     # Defining some key variables that will be used later on in the training
     MAX_LEN = 512
-    TRAIN_BATCH_SIZE = 192
-    VALID_BATCH_SIZE = 384
+    TRAIN_BATCH_SIZE = 96
+    VALID_BATCH_SIZE = 192
     EPOCHS = EPOCH
     LEARNING_RATE = 1e-05
     WEIGHT_DECAY = 0.02
@@ -195,12 +195,12 @@ def start(dataset, log, EPOCH = 1):
 
     train_params = {'batch_size': TRAIN_BATCH_SIZE,
                     'shuffle': True,
-                    'num_workers': 12
+                    'num_workers': 32
                     }
 
     test_params = {'batch_size': VALID_BATCH_SIZE,
                     'shuffle': True,
-                    'num_workers': 12
+                    'num_workers': 32
                     }
 
     training_loader = DataLoader(training_set, **train_params)
