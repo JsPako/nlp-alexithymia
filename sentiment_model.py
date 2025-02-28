@@ -137,11 +137,11 @@ def valid(model, testing_loader, loss_function, device, log, history):
             nb_tr_steps += 1
             nb_tr_examples+=targets.size(0)
             
-            if _%1000==0:
+            if _%250==0:
                 loss_step = tr_loss/nb_tr_steps
                 accu_step = (n_correct*100)/nb_tr_examples
-                log.success(f"\nValidation Loss per 1000 steps: {loss_step}")
-                log.success(f"Validation Accuracy per 1000 steps: {accu_step}")
+                log.success(f"\nValidation Loss per 250 steps: {loss_step}")
+                log.success(f"Validation Accuracy per 250 steps: {accu_step}")
     epoch_loss = tr_loss/nb_tr_steps
     epoch_accuracy = (n_correct*100)/nb_tr_examples
     history["valid_loss"].append(epoch_loss)
@@ -164,12 +164,12 @@ def start(dataset, log, EPOCH = 1):
     device = 'cuda' if cuda.is_available() else 'cpu'
 
     # Defining some key variables that will be used later on in the training
-    MAX_LEN = 256
+    MAX_LEN = 512
     TRAIN_BATCH_SIZE = 192
     VALID_BATCH_SIZE = 384
     EPOCHS = EPOCH
-    LEARNING_RATE = 2e-05
-    WEIGHT_DECAY = 0.01
+    LEARNING_RATE = 1e-05
+    WEIGHT_DECAY = 0.02
     
     log.info("Initialising the Roberta Tokenizer from roberta-base")
     tokenizer = RobertaTokenizer.from_pretrained('roberta-base', truncation=True, do_lower_case=True)
@@ -206,7 +206,7 @@ def start(dataset, log, EPOCH = 1):
     # Creating the loss function and optimizer
     loss_function = torch.nn.CrossEntropyLoss()
     optimizer = torch.optim.AdamW(params =  model.parameters(), lr=LEARNING_RATE, weight_decay=WEIGHT_DECAY)
-    scheduler = ReduceLROnPlateau(optimizer, mode='min', patience=1, factor=0.5)
+    scheduler = ReduceLROnPlateau(optimizer, mode='min', patience=0, factor=0.5)
 
     scaler = GradScaler(device=device)
 
