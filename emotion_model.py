@@ -5,12 +5,14 @@
 
 import os
 import torch
+import numpy as np
 from torch import cuda
 from tqdm import tqdm
 from torch.utils.data import Dataset, DataLoader
 from torch.optim.lr_scheduler import ReduceLROnPlateau
 from transformers import RobertaModel, RobertaTokenizer
 from torch.amp import autocast, GradScaler
+from sklearn.utils.class_weight import compute_class_weight
 
 class EmotionData(Dataset):
     map = {'sarcasm': 0, 'fear': 1, 'desire': 2, 'curiosity': 3, 'disappointment': 4,
@@ -19,7 +21,6 @@ class EmotionData(Dataset):
             'nervousness': 15, 'pride': 16, 'remorse': 17, 'disgust': 18, 'neutral': 19,
             'joy': 20, 'sadness': 21, 'approval': 22, 'anger': 23, 'disapproval': 24,
             'love': 25, 'amusement': 26, 'admiration': 27, 'confusion': 28}
-
 
     def label_to_id(self, label):
         return self.map.get(label, -1)
@@ -50,7 +51,6 @@ class EmotionData(Dataset):
         ids = inputs['input_ids']
         mask = inputs['attention_mask']
         token_type_ids = inputs["token_type_ids"]
-
 
         return {
             'ids': torch.tensor(ids, dtype=torch.long),
@@ -107,19 +107,19 @@ def train(model, training_loader, epoch, scaler, loss_function, optimizer, devic
         nb_tr_steps += 1
         nb_tr_examples+=targets.size(0)
         
-        if _%1000==0:
+        if _%2500==0:
             loss_step = tr_loss/nb_tr_steps
             accu_step = (n_correct*100)/nb_tr_examples
             history["train_loss_steps"].append(loss_step)
-            history["train_accu_steps"].append(accu_step)
-            log.success(f"\nTraining Loss per 1000 steps: {loss_step}")
-            log.success(f"Training Accuracy per 1000 steps: {accu_step}")
+            history["train_accu_steps"].append(accu_step/100)
+            log.success(f"\nTraining Loss per 2500 steps: {loss_step}")
+            log.success(f"Training Accuracy per 2500 steps: {accu_step}")
 
     log.success(f'The Total Accuracy for Epoch {epoch+1}: {(n_correct*100)/nb_tr_examples}')
     epoch_loss = tr_loss/nb_tr_steps
     epoch_accu = (n_correct*100)/nb_tr_examples
     history["train_loss"].append(epoch_loss)
-    history["train_accu"].append(epoch_accu)
+    history["train_accu"].append(epoch_accu/100)
     log.success(f"Training Loss Epoch: {epoch_loss}")
     log.success(f"Training Accuracy Epoch: {epoch_accu}")
 
@@ -169,13 +169,12 @@ def start(dataset, log, EPOCH = 1):
 
     device = 'cuda' if cuda.is_available() else 'cpu'
 
-    # Defining some key variables that will be used later on in the training
-    MAX_LEN = 512
-    TRAIN_BATCH_SIZE = 96
-    VALID_BATCH_SIZE = 192
+    MAX_LEN = 256
+    TRAIN_BATCH_SIZE = 128
+    VALID_BATCH_SIZE = 384
     EPOCHS = EPOCH
-    LEARNING_RATE = 1e-05
-    WEIGHT_DECAY = 0.02
+    LEARNING_RATE = 5e-05
+    WEIGHT_DECAY = 0.05
     
     log.info("Initialising the Roberta Tokenizer from roberta-base")
     tokenizer = RobertaTokenizer.from_pretrained('roberta-base', truncation=True, do_lower_case=True)
@@ -209,11 +208,13 @@ def start(dataset, log, EPOCH = 1):
     model = RobertaClass()
     model.to(device)
 
-    # Creating the loss function and optimizer
-    loss_function = torch.nn.CrossEntropyLoss()
-    optimizer = torch.optim.AdamW(params =  model.parameters(), lr=LEARNING_RATE, weight_decay=WEIGHT_DECAY)
-    scheduler = ReduceLROnPlateau(optimizer, mode='min', patience=0, factor=0.5)
+    class_labels = np.unique(dataset['y'])
+    class_weights = compute_class_weight(class_weight='balanced', classes=class_labels, y=dataset['y'])
+    class_weights = torch.tensor(class_weights, dtype=torch.float).to(device)
 
+    loss_function = torch.nn.CrossEntropyLoss(weight=class_weights)
+    optimizer = torch.optim.AdamW(params=model.parameters(), lr=LEARNING_RATE, weight_decay=WEIGHT_DECAY)
+    scheduler = ReduceLROnPlateau(optimizer, mode='min', patience=0, factor=0.5)
     scaler = GradScaler(device=device)
 
     history = {"train_loss": [], "train_accu": [], 
@@ -240,13 +241,11 @@ def start(dataset, log, EPOCH = 1):
         log.success(f'Emotion model for epoch {epoch+1} saved')
 
         epoch_loss, acc = valid(model, testing_loader, loss_function, device, log, history)
-        log.success("Accuracy on test data = %0.2f%%" % acc)  
+        log.success("Accuracy on test data = %0.2f%%" % acc)
 
         scheduler.step(epoch_loss)
         log.info(f"Learning rate is set to {scheduler.get_last_lr()}")
 
-    log.info("Clearing GPU VRAM after final model is saved.")
     torch.cuda.empty_cache()
-
     log.success("Emotion model training is complete")
     return history

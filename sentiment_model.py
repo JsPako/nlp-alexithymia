@@ -101,13 +101,13 @@ def train(model, training_loader, epoch, scaler, loss_function, optimizer, devic
         nb_tr_steps += 1
         nb_tr_examples+=targets.size(0)
         
-        if _%1000==0:
+        if _%2500==0:
             loss_step = tr_loss/nb_tr_steps
             accu_step = (n_correct*100)/nb_tr_examples
             history["train_loss_steps"].append(loss_step)
             history["train_accu_steps"].append(accu_step / 100)
-            log.success(f"\nTraining Loss per 1000 steps: {loss_step}")
-            log.success(f"Training Accuracy per 1000 steps: {accu_step}")
+            log.success(f"\nTraining Loss per 2500 steps: {loss_step}")
+            log.success(f"Training Accuracy per 2500 steps: {accu_step}")
 
     log.success(f'The Total Accuracy for Epoch {epoch+1}: {(n_correct*100)/nb_tr_examples}')
     epoch_loss = tr_loss/nb_tr_steps
@@ -164,12 +164,12 @@ def start(dataset, log, EPOCH = 1):
     device = 'cuda' if cuda.is_available() else 'cpu'
 
     # Defining some key variables that will be used later on in the training
-    MAX_LEN = 512
-    TRAIN_BATCH_SIZE = 96
-    VALID_BATCH_SIZE = 192
+    MAX_LEN = 256
+    TRAIN_BATCH_SIZE = 128
+    VALID_BATCH_SIZE = 384
     EPOCHS = EPOCH
-    LEARNING_RATE = 1e-05
-    WEIGHT_DECAY = 0.02
+    LEARNING_RATE = 5e-05
+    WEIGHT_DECAY = 0.05
     
     log.info("Initialising the Roberta Tokenizer from roberta-base")
     tokenizer = RobertaTokenizer.from_pretrained('roberta-base', truncation=True, do_lower_case=True)
