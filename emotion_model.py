@@ -17,12 +17,7 @@ from transformers import RobertaModel, RobertaTokenizer
 
 
 class EmotionData(Dataset):
-    map = {'sarcasm': 0, 'fear': 1, 'desire': 2, 'curiosity': 3, 'disappointment': 4,
-           'surprise': 5, 'grief': 6, 'realization': 7, 'caring': 8, 'gratitude': 9,
-           'excitement': 10, 'optimism': 11, 'relief': 12, 'annoyance': 13, 'embarrassment': 14,
-           'nervousness': 15, 'pride': 16, 'remorse': 17, 'disgust': 18, 'neutral': 19,
-           'joy': 20, 'sadness': 21, 'approval': 22, 'anger': 23, 'disapproval': 24,
-           'love': 25, 'amusement': 26, 'admiration': 27, 'confusion': 28}
+    map = {'sarcasm': 0, 'fear': 1, 'love': 2, 'neutral': 3, 'sadness': 4, 'surprise': 5, 'joy': 6, 'anger': 7}
 
     def label_to_id(self, label):
         return self.map.get(label, -1)
@@ -68,7 +63,7 @@ class RobertaClass(torch.nn.Module):
         self.l1 = RobertaModel.from_pretrained("roberta-base")
         self.pre_classifier = torch.nn.Linear(768, 768)
         self.dropout = torch.nn.Dropout(0.3)
-        self.classifier = torch.nn.Linear(768, 29)
+        self.classifier = torch.nn.Linear(768, 8)
 
     def forward(self, input_ids, attention_mask, token_type_ids):
         output_1 = self.l1(input_ids=input_ids, attention_mask=attention_mask, token_type_ids=token_type_ids)
@@ -82,7 +77,7 @@ class RobertaClass(torch.nn.Module):
 
 
 # Defining the training function on the 80% of the dataset for tuning the distilbert model
-def train(model, training_loader, epoch, scaler, loss_function, optimizer, device, log, history):
+def train(model, training_loader, epoch, scaler, loss_function, optimizer, device, log, periodic, history):
     tr_loss = 0
     n_correct = 0
     nb_tr_steps = 0
@@ -111,30 +106,28 @@ def train(model, training_loader, epoch, scaler, loss_function, optimizer, devic
         nb_tr_steps += 1
         nb_tr_examples += targets.size(0)
 
-        if _ % 2500 == 0:
+        if _ % periodic == 0:
             loss_step = tr_loss / nb_tr_steps
             accu_step = (n_correct * 100) / nb_tr_examples
-            history["train_loss_steps"].append(loss_step)
-            history["train_accu_steps"].append(accu_step / 100)
-            log.success(f"\nTraining Loss per 2500 steps: {loss_step}")
-            log.success(f"Training Accuracy per 2500 steps: {accu_step}")
+            history["loss"].append(loss_step)
+            history["accuracy"].append(accu_step / 100)
+            log.success(f"\nTraining Loss per 10% of dataset: {loss_step}")
+            log.success(f"Training Accuracy per 10% of dataset: {accu_step}")
 
     log.success(f'The Total Accuracy for Epoch {epoch + 1}: {(n_correct * 100) / nb_tr_examples}')
     epoch_loss = tr_loss / nb_tr_steps
     epoch_accu = (n_correct * 100) / nb_tr_examples
-    history["train_loss"].append(epoch_loss)
-    history["train_accu"].append(epoch_accu / 100)
     log.success(f"Training Loss Epoch: {epoch_loss}")
     log.success(f"Training Accuracy Epoch: {epoch_accu}")
 
     return
 
 
-def valid(model, testing_loader, loss_function, device, log, history):
+def valid(model, testing_loader, loss_function, device, log, periodic, history):
     model.eval()
-    n_correct = 0;
-    tr_loss = 0;
-    nb_tr_steps = 0;
+    n_correct = 0
+    tr_loss = 0
+    nb_tr_steps = 0
     nb_tr_examples = 0
     with torch.no_grad():
         for _, data in tqdm(enumerate(testing_loader, 0)):
@@ -151,15 +144,15 @@ def valid(model, testing_loader, loss_function, device, log, history):
             nb_tr_steps += 1
             nb_tr_examples += targets.size(0)
 
-            if _ % 500 == 0:
+            if _ % periodic == 0:
                 loss_step = tr_loss / nb_tr_steps
                 accu_step = (n_correct * 100) / nb_tr_examples
-                log.success(f"\nValidation Loss per 500 steps: {loss_step}")
-                log.success(f"Validation Accuracy per 500 steps: {accu_step}")
+                log.success(f"\nValidation Loss per 10% of validation dataset: {loss_step}")
+                log.success(f"Validation Accuracy per 10% of validation dataset: {accu_step}")
+                history["valid_loss"].append(loss_step)
+                history["valid_accuracy"].append(accu_step / 100)
     epoch_loss = tr_loss / nb_tr_steps
     epoch_accuracy = (n_correct * 100) / nb_tr_examples
-    history["valid_loss"].append(epoch_loss)
-    history["valid_accu"].append(epoch_accuracy / 100)
     log.success(f"\nValidation Loss Epoch: {epoch_loss}")
     log.success(f"Validation Accuracy Epoch: {epoch_accuracy}")
 
@@ -169,6 +162,29 @@ def valid(model, testing_loader, loss_function, device, log, history):
 def calculate_accuracy(predictions, targets):
     n_correct = (predictions == targets).sum().item()
     return n_correct
+
+
+def get_predictions(model, data_loader, device):
+    model = model.eval()
+
+    all_targets = []
+    all_predictions = []
+
+    with torch.no_grad():
+        for _, data in tqdm(enumerate(data_loader, 0)):
+            ids = data['ids'].to(device, dtype=torch.long)
+            mask = data['mask'].to(device, dtype=torch.long)
+            token_type_ids = data['token_type_ids'].to(device, dtype=torch.long)
+            targets = data['targets'].to(device, dtype=torch.long)
+            outputs = model(ids, mask, token_type_ids).squeeze()
+
+            # Get the predicted class index
+            preds = torch.max(outputs.data, dim=1)[1]
+
+            all_targets.extend(targets.cpu().numpy())
+            all_predictions.extend(preds.cpu().numpy())
+
+    return np.array(all_targets), np.array(all_predictions)
 
 
 def start(dataset, log, EPOCH=1):
@@ -199,17 +215,22 @@ def start(dataset, log, EPOCH=1):
     log.success("TRAIN Dataset: {}".format(train_data.shape))
     log.success("TEST Dataset: {}".format(test_data.shape))
 
+    train_periodic = int(train_data.shape[0] / TRAIN_BATCH_SIZE) / 10
+    log.success("Training Interval: {}".format(train_periodic))
+    test_periodic = int(test_data.shape[0] / VALID_BATCH_SIZE) / 10
+    log.success("Testing Interval: {}".format(test_periodic))
+
     training_set = EmotionData(train_data, tokenizer, MAX_LEN)
     testing_set = EmotionData(test_data, tokenizer, MAX_LEN)
 
     train_params = {'batch_size': TRAIN_BATCH_SIZE,
                     'shuffle': True,
-                    'num_workers': 32
+                    'num_workers': 16
                     }
 
     test_params = {'batch_size': VALID_BATCH_SIZE,
                    'shuffle': True,
-                   'num_workers': 32
+                   'num_workers': 16
                    }
 
     training_loader = DataLoader(training_set, **train_params)
@@ -227,12 +248,10 @@ def start(dataset, log, EPOCH=1):
     scheduler = ReduceLROnPlateau(optimizer, mode='min', patience=0, factor=0.5)
     scaler = GradScaler(device=device)
 
-    history = {"train_loss": [], "train_accu": [],
-               "train_loss_steps": [], "train_accu_steps": [],
-               "valid_loss": [], "valid_accu": []}
+    history = {"loss": [], "accuracy": [], "valid_loss": [], "valid_accuracy": []}
 
     for epoch in range(EPOCHS):
-        train(model, training_loader, epoch, scaler, loss_function, optimizer, device, log, history)
+        train(model, training_loader, epoch, scaler, loss_function, optimizer, device, log, train_periodic, history)
 
         if not os.path.exists("models/"):
             log.warning("Models directory does not exist, creating directory")
@@ -250,7 +269,7 @@ def start(dataset, log, EPOCH=1):
 
         log.success(f'Emotion model for epoch {epoch + 1} saved')
 
-        epoch_loss, acc = valid(model, testing_loader, loss_function, device, log, history)
+        epoch_loss, acc = valid(model, testing_loader, loss_function, device, log, test_periodic, history)
         log.success("Accuracy on test data = %0.2f%%" % acc)
 
         scheduler.step(epoch_loss)
