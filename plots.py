@@ -9,17 +9,16 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from sklearn.metrics import confusion_matrix, classification_report
 
-sns.set_style('ticks')
-sns.set_style('white')
-sns.set_context("notebook", font_scale=1.35)
-sns.set_palette('Spectral')
-
 
 def distribution(log, data, name):
     if not os.path.exists("plots/"):
         log.warning("Plots directory does not exist, creating directory")
         os.makedirs("plots/")
 
+    sns.set_style('ticks')
+    sns.set_style('white')
+    sns.set_context("notebook")
+    sns.set_palette('Spectral')
     plt.figure(figsize=(8, 8))
     sns.histplot(data=data, x='y')
     plt.xlabel("Labels")
@@ -37,6 +36,10 @@ def training(log, data, name):
         log.warning("Plots directory does not exist, creating directory")
         os.makedirs("plots/")
 
+    sns.set_style('ticks')
+    sns.set_style('white')
+    sns.set_context("notebook")
+    sns.set_palette('Spectral')
     plt.figure(figsize=(16, 16))
     plt.grid(True)
     sns.lineplot(y=data['loss'], x=list(range(len(data["loss"]))),
@@ -61,6 +64,10 @@ def validation(log, data, name):
         log.warning("Plots directory does not exist, creating directory")
         os.makedirs("plots/")
 
+    sns.set_style('ticks')
+    sns.set_style('white')
+    sns.set_context("notebook")
+    sns.set_palette('Spectral')
     plt.figure(figsize=(16, 16))
     plt.grid(True)
     sns.lineplot(y=data['valid_loss'], x=list(range(len(data["valid_loss"]))),
@@ -103,6 +110,10 @@ def evaluation(log, model, targets, predictions, name):
         log.warning("Plots directory does not exist, creating directory")
         os.makedirs("plots/")
 
+    sns.set_style('ticks')
+    sns.set_style('white')
+    sns.set_context("notebook")
+    sns.set_palette('Spectral')
     cm_norm = confusion_matrix(targets, predictions, labels=label_indices, normalize='true')
 
     plt.figure(figsize=(16, 14))
