@@ -43,8 +43,10 @@ def training(log, data, name):
                  label="Training Loss", color=sns.color_palette("Spectral")[5])
     sns.lineplot(y=data["accuracy"], x=list(range(len(data["accuracy"]))),
                  label="Training Accuracy", color=sns.color_palette("Spectral")[0])
-    plt.xticks(rotation=90, ticks=list(range(len(data["loss"] + "0%"))))
-    plt.xlabel("Amount of dataset seen by model.")
+    ticks = list(range(len(data["loss"])))
+    formatted_ticks = [f"{tick * 10}%" for tick in ticks]
+    plt.xticks(rotation=90, ticks=ticks, labels=formatted_ticks)
+    plt.xlabel("Amount of dataset seen by the model.")
     plt.ylabel("Value")
     plt.title(f"{name} Model training progress per 10% of seen dataset.")
     plt.tight_layout()
@@ -54,8 +56,32 @@ def training(log, data, name):
     log.success(f"Training progress of {name} model saved in plots/{name}_training.png.")
 
 
+def validation(log, data, name):
+    if not os.path.exists("plots/"):
+        log.warning("Plots directory does not exist, creating directory")
+        os.makedirs("plots/")
+
+    plt.figure(figsize=(16, 16))
+    plt.grid(True)
+    sns.lineplot(y=data['valid_loss'], x=list(range(len(data["valid_loss"]))),
+                 label="Validation Loss", color=sns.color_palette("Spectral")[5])
+    sns.lineplot(y=data["valid_accuracy"], x=list(range(len(data["valid_accuracy"]))),
+                 label="Validation Accuracy", color=sns.color_palette("Spectral")[0])
+
+    ticks = list(range(len(data["valid_loss"])))
+    formatted_ticks = [f"{tick * 10}%" for tick in ticks]
+    plt.xticks(rotation=90, ticks=ticks, labels=formatted_ticks)
+    plt.xlabel("Amount of dataset seen by the model.")
+    plt.ylabel("Value")
+    plt.title(f"{name} Model validation progress per 10% of seen dataset.")
+    plt.tight_layout()
+    plt.legend(title="Metrics")
+    plt.savefig(f"plots/{name}_training")
+    plt.show()
+    log.success(f"Validation progress of {name} model saved in plots/{name}_validation.png.")
+
 def evaluation(log, model, targets, predictions, name):
-    if name is "Emotion":
+    if name == "Emotion":
         if not hasattr(model.EmotionData, 'map'):
             log.error("Data class must have a 'map' attribute (dict) defining {label: index}")
             return
@@ -64,7 +90,7 @@ def evaluation(log, model, targets, predictions, name):
         labels = [emotion_map_inv[i] for i in sorted(emotion_map_inv.keys())]
         label_indices = list(range(len(labels)))
 
-    if name is "Sentiment":
+    if name == "Sentiment":
         if not hasattr(model.SentimentData, 'map'):
             log.error("Data class must have a 'map' attribute (dict) defining {label: index}")
             return
