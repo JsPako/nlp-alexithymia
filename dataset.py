@@ -49,21 +49,19 @@ def sentiment(log, force_generate=False):
     sentiment_df = sentiment_df.drop('review_title', axis=1)
 
     log.info(
-        "Datasets merged into a single dataframe. Converting from star review into [negative, partially negative, neutral, partially positive, positive]")
+        "Datasets merged into a single dataframe. Converting from star review into [negative, neutral, positive]")
 
     # Mapping the star values into sentiment, keeping the original distribution.
     sentiment_df['class_index'] = sentiment_df['class_index'].astype(object)
     sentiment_df.loc[sentiment_df["class_index"] == 1, "class_index"] = 'negative'
-    sentiment_df.loc[sentiment_df["class_index"] == 2, "class_index"] = 'partially negative'
+    sentiment_df.loc[sentiment_df["class_index"] == 2, "class_index"] = 'negative'
     sentiment_df.loc[sentiment_df["class_index"] == 3, "class_index"] = 'neutral'
-    sentiment_df.loc[sentiment_df["class_index"] == 4, "class_index"] = 'partially positive'
+    sentiment_df.loc[sentiment_df["class_index"] == 4, "class_index"] = 'positive'
     sentiment_df.loc[sentiment_df["class_index"] == 5, "class_index"] = 'positive'
 
     # Keep only the rows that were successfully mapped.
     sentiment_final = sentiment_df[sentiment_df["class_index"].isin(['negative',
-                                                                     'partially negative',
                                                                      'neutral',
-                                                                     'partially positive',
                                                                      'positive'])].copy()
     sentiment_final = sentiment_final.reset_index(drop=True)
 

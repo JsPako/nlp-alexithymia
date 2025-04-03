@@ -7,6 +7,7 @@ import os
 
 import numpy as np
 import torch
+from sklearn.utils import compute_class_weight
 from torch import cuda
 from torch.amp import autocast, GradScaler
 from torch.optim.lr_scheduler import ReduceLROnPlateau
@@ -16,7 +17,7 @@ from transformers import RobertaModel, RobertaTokenizer
 
 
 class SentimentData(Dataset):
-    map = {'negative': 0, 'partially negative': 1, 'neutral': 2, 'partially positive': 3, 'positive': 4}
+    map = {'negative': 0, 'neutral': 1, 'positive': 2}
 
     def label_to_id(self, label):
         return self.map.get(label, -1)
@@ -62,7 +63,7 @@ class RobertaClass(torch.nn.Module):
         self.l1 = RobertaModel.from_pretrained("roberta-base")
         self.pre_classifier = torch.nn.Linear(768, 768)
         self.dropout = torch.nn.Dropout(0.3)
-        self.classifier = torch.nn.Linear(768, 5)
+        self.classifier = torch.nn.Linear(768, 3)
 
     def forward(self, input_ids, attention_mask, token_type_ids):
         output_1 = self.l1(input_ids=input_ids, attention_mask=attention_mask, token_type_ids=token_type_ids)
@@ -240,8 +241,12 @@ def start(dataset, log, EPOCH=1):
     model = RobertaClass()
     model.to(device)
 
+    class_labels = np.unique(dataset['y'])
+    class_weights = compute_class_weight(class_weight='balanced', classes=class_labels, y=dataset['y'])
+    class_weights = torch.tensor(class_weights, dtype=torch.float).to(device)
+
     # Creating the loss function and optimizer
-    loss_function = torch.nn.CrossEntropyLoss()
+    loss_function = torch.nn.CrossEntropyLoss(weight=class_weights)
     optimizer = torch.optim.AdamW(params=model.parameters(), lr=LEARNING_RATE, weight_decay=WEIGHT_DECAY)
     scheduler = ReduceLROnPlateau(optimizer, mode='min', patience=0, factor=0.5)
 
