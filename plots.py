@@ -28,7 +28,7 @@ def distribution(log, data, name):
     plt.tight_layout()
     plt.savefig(f"plots/{name}_distribution.png")
     plt.show()
-    log.success(f"Distribution of {name} dataset saved in plots/{name}_distribution.png.")
+    log.success(f"Distribution of {name} dataset saved in plots/{name}_distribution.png")
 
 
 def training(log, data, name):
@@ -40,7 +40,15 @@ def training(log, data, name):
     sns.set_style('white')
     sns.set_context("notebook")
     sns.set_palette('Spectral')
-    plt.figure(figsize=(16, 16))
+
+    clean_data = []
+    for index in range(11, len(data["loss"]), 11):
+        clean_data.append(index)
+    for item in sorted(clean_data, reverse=True):
+        del data["loss"][item]
+        del data["accuracy"][item]
+
+    plt.figure(figsize=(32, 16))
     plt.grid(True)
     sns.lineplot(y=data['loss'], x=list(range(len(data["loss"]))),
                  label="Training Loss", color=sns.color_palette("Spectral")[5])
@@ -56,7 +64,7 @@ def training(log, data, name):
     plt.legend(title="Metrics")
     plt.savefig(f"plots/{name}_training")
     plt.show()
-    log.success(f"Training progress of {name} model saved in plots/{name}_training.png.")
+    log.success(f"Training progress of {name} model saved in plots/{name}_training.png")
 
 
 def validation(log, data, name):
@@ -68,7 +76,15 @@ def validation(log, data, name):
     sns.set_style('white')
     sns.set_context("notebook")
     sns.set_palette('Spectral')
-    plt.figure(figsize=(16, 16))
+
+    clean_data = []
+    for index in range(11, len(data["loss"]), 11):
+        clean_data.append(index)
+    for item in sorted(clean_data, reverse=True):
+        del data["loss"][item]
+        del data["accuracy"][item]
+
+    plt.figure(figsize=(32, 16))
     plt.grid(True)
     sns.lineplot(y=data['valid_loss'], x=list(range(len(data["valid_loss"]))),
                  label="Validation Loss", color=sns.color_palette("Spectral")[5])
@@ -85,7 +101,7 @@ def validation(log, data, name):
     plt.legend(title="Metrics")
     plt.savefig(f"plots/{name}_training")
     plt.show()
-    log.success(f"Validation progress of {name} model saved in plots/{name}_validation.png.")
+    log.success(f"Validation progress of {name} model saved in plots/{name}_validation.png")
 
 def evaluation(log, model, targets, predictions, name):
     if name == "Emotion":
@@ -126,7 +142,7 @@ def evaluation(log, model, targets, predictions, name):
     plt.tight_layout(pad=2)
     plt.savefig(f"plots/{name}_confusion_matrix.png")
     plt.show()
-    log.success(f"Confusion Matrix of {name} model saved in plots/{name}_confusion_matrix.png.")
+    log.success(f"Confusion Matrix of {name} model saved in plots/{name}_confusion_matrix.png")
 
     file = open(f"plots/{name}_report.txt", "w")
     file.write(classification_report(targets, predictions, labels=labels,

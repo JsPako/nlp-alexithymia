@@ -277,4 +277,4 @@ def start(dataset, log, EPOCH=1):
 
     torch.cuda.empty_cache()
     log.success("Emotion model training is complete")
-    return history
+    return history, model, testing_loader

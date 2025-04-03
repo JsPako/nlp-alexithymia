@@ -5,6 +5,7 @@
 
 import os
 
+import numpy as np
 import torch
 from torch import cuda
 from torch.amp import autocast, GradScaler
@@ -163,6 +164,29 @@ def calculate_accuracy(predictions, targets):
     return n_correct
 
 
+def get_predictions(model, data_loader, device):
+    model = model.eval()
+
+    all_targets = []
+    all_predictions = []
+
+    with torch.no_grad():
+        for _, data in tqdm(enumerate(data_loader, 0)):
+            ids = data['ids'].to(device, dtype=torch.long)
+            mask = data['mask'].to(device, dtype=torch.long)
+            token_type_ids = data['token_type_ids'].to(device, dtype=torch.long)
+            targets = data['targets'].to(device, dtype=torch.long)
+            outputs = model(ids, mask, token_type_ids).squeeze()
+
+            # Get the predicted class index
+            preds = torch.max(outputs.data, dim=1)[1]
+
+            all_targets.extend(targets.cpu().numpy())
+            all_predictions.extend(preds.cpu().numpy())
+
+    return np.array(all_targets), np.array(all_predictions)
+
+
 def start(dataset, log, EPOCH=1):
     torch.manual_seed(22544938)
     torch.cuda.manual_seed_all(22544938)
@@ -192,9 +216,9 @@ def start(dataset, log, EPOCH=1):
     log.success("TRAIN Dataset: {}".format(train_data.shape))
     log.success("TEST Dataset: {}".format(test_data.shape))
 
-    train_periodic = int(train_data.shape[0] / TRAIN_BATCH_SIZE) / 10
+    train_periodic = int(train_data.shape[0] / TRAIN_BATCH_SIZE / 10)
     log.success("Training Interval: {}".format(train_periodic))
-    test_periodic = int(test_data.shape[0] / VALID_BATCH_SIZE) / 10
+    test_periodic = int(test_data.shape[0] / VALID_BATCH_SIZE / 10)
     log.success("Testing Interval: {}".format(test_periodic))
 
     training_set = SentimentData(train_data, tokenizer, MAX_LEN)
@@ -249,8 +273,8 @@ def start(dataset, log, EPOCH=1):
         scheduler.step(epoch_loss)
         log.info(f"Learning rate is set to {scheduler.get_last_lr()}")
 
-    log.info("Clearing GPU VRAM after final model is saved.")
+    log.info("Clearing GPU VRAM after final model is saved")
     torch.cuda.empty_cache()
 
     log.success("Sentiment model training is complete")
-    return history
+    return history, model, testing_loader
