@@ -103,6 +103,7 @@ def validation(log, data, name):
     plt.show()
     log.success(f"Validation progress of {name} model saved in plots/{name}_validation.png")
 
+
 def evaluation(log, model, targets, predictions, name):
     if name == "Emotion":
         if not hasattr(model.EmotionData, 'map'):
