@@ -15,7 +15,7 @@ import plots
 import sentiment_model
 from logs import Logger
 
-Sentiment_Epoch = 6
+Sentiment_Epoch = 4
 Emotion_Epoch = 6
 
 random.seed(22544938)
