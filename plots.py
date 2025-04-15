@@ -142,7 +142,7 @@ def evaluation(log, model, targets, predictions, name):
     cm_norm = confusion_matrix(targets, predictions, labels=label_indices, normalize='true')
 
     plt.figure(figsize=(16, 14))
-    sns.heatmap(cm_norm, annot=True, fmt='.1%',
+    sns.heatmap(cm_norm, annot=True, fmt='.1%', cmap="Reds",
                 xticklabels=labels, yticklabels=labels)
     plt.xlabel('Predicted Label')
     plt.ylabel('True Label')

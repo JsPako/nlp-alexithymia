@@ -215,9 +215,9 @@ def start(dataset, log, EPOCH=1):
     log.success("TRAIN Dataset: {}".format(train_data.shape))
     log.success("TEST Dataset: {}".format(test_data.shape))
 
-    train_periodic = int(train_data.shape[0] / TRAIN_BATCH_SIZE) / 10
+    train_periodic = int(train_data.shape[0] / TRAIN_BATCH_SIZE / 10)
     log.success("Training Interval: {}".format(train_periodic))
-    test_periodic = int(test_data.shape[0] / VALID_BATCH_SIZE) / 10
+    test_periodic = int(test_data.shape[0] / VALID_BATCH_SIZE / 10)
     log.success("Testing Interval: {}".format(test_periodic))
 
     training_set = EmotionData(train_data, tokenizer, MAX_LEN)
