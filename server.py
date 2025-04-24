@@ -113,8 +113,7 @@ app = FastAPI(title="Synoptic Project - Jakub Swiniarski",
 
 @app.post("/predict",
           response_model=PredictionResponse,
-          summary="Predict Sentiment or Emotion",
-          description="Analyzes the provided text using the specified model type ('sentiment' or 'emotion') and returns a prediction.")
+          summary="PREDICT the sentiment/emotion for input text")
 async def predict(request: PredictionRequest):
     input_text = request.text
     model_type = request.model_type.lower()
@@ -163,7 +162,9 @@ async def predict(request: PredictionRequest):
     )
 
 
-@app.get("/health", response_model=HealthResponse)
+@app.get("/health",
+         response_model=HealthResponse,
+         summary="VALIDATE the correct launch of the API Server")
 async def health_check():
     return HealthResponse(
         status="OK" if (API_MODEL.get("TOKENIZER") and
